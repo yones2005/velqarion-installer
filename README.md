@@ -2,6 +2,18 @@
 
 راه‌انداز عمومی بازیابی چهار ربات Velqarion روی Ubuntu 22.04 است. کد اصلی پروژه و دیتابیس‌ها در این مخزن قرار ندارند.
 
+## پیش‌نیاز دسترسی
+
+از [این صفحه GitHub](https://github.com/settings/personal-access-tokens/new?name=Velqarion%20Restore&description=Read-only%20access%20for%20disaster%20recovery&target_name=yones2005&expires_in=30&contents=read) یک Fine-grained token بسازید:
+
+- Resource owner: `yones2005`
+- Repository access: فقط `velqarion-bot`
+- Repository permissions / Contents: فقط `Read-only`
+
+توکن را مانند رمز نگهداری کنید و آن را داخل دستور، فایل یا GitHub قرار ندهید. نصب‌کننده آن را مخفیانه در ترمینال دریافت و پس از دانلود پروژه از حافظه پاک می‌کند.
+
+## اجرا
+
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/yones2005/velqarion-installer/main/install.sh)
 ```
