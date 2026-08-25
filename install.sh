@@ -27,7 +27,18 @@ source /etc/os-release
 [[ "${ID:-}" == ubuntu && "${VERSION_ID:-}" == 22.04 ]] || fail 'فقط Ubuntu 22.04 پشتیبانی می‌شود.'
 [[ -r /dev/tty && -w /dev/tty ]] || fail 'این نصب‌کننده باید در ترمینال تعاملی اجرا شود.'
 if [[ "$MODE" == "install" ]]; then
-    [[ ! -e "$INSTALL_DIR" ]] || fail "مسیر $INSTALL_DIR از قبل وجود دارد؛ برای حفاظت از اطلاعات نصب متوقف شد."
+    [[ ! -f /etc/velqarion/finalized-at ]] || fail 'این نصب قبلاً نهایی شده است و نباید دوباره اجرا شود.'
+    if [[ -e "$INSTALL_DIR" ]]; then
+        SOURCE_MARKER="$INSTALL_DIR/.velqarion-source-commit"
+        [[ -f "$SOURCE_MARKER" ]] || fail "مسیر $INSTALL_DIR وجود دارد اما نشان تأیید منبع ندارد؛ ادامه خودکار متوقف شد."
+        INSTALLED_COMMIT="$(tr -d '\r\n' <"$SOURCE_MARKER")"
+        [[ "$INSTALLED_COMMIT" =~ ^[0-9a-f]{40}$ ]] || fail 'نشان نسخه نصب نیمه‌تمام معتبر نیست.'
+        [[ -d "$INSTALL_DIR/apps/max" && -f "$INSTALL_DIR/install.sh" ]] || fail 'فایل‌های نصب نیمه‌تمام ناقص‌اند.'
+        bash -n "$INSTALL_DIR/install.sh"
+        bash -n "$INSTALL_DIR/scripts/finalize.sh"
+        echo "ادامه نصب تأییدشده از نسخه $INSTALLED_COMMIT" >/dev/tty
+        exec bash "$INSTALL_DIR/install.sh" </dev/tty
+    fi
 fi
 
 export DEBIAN_FRONTEND=noninteractive
@@ -92,6 +103,8 @@ if [[ "$MODE" == "verify" ]]; then
     exit 0
 fi
 
+printf '%s\n' "$EXPECTED_COMMIT" >"$SOURCE_DIR/.velqarion-source-commit"
+chmod 600 "$SOURCE_DIR/.velqarion-source-commit"
 mkdir -p "$(dirname "$INSTALL_DIR")"
 mv -- "$SOURCE_DIR" "$INSTALL_DIR"
 chmod 700 "$INSTALL_DIR/install.sh"
