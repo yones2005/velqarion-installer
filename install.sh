@@ -6,6 +6,14 @@ readonly PRIVATE_REPOSITORY="yones2005/velqarion-bot"
 readonly PRIVATE_BRANCH="main"
 readonly INSTALL_DIR="/opt/velqarion-bot-installer"
 
+MODE="install"
+if [[ "${1:-}" == "--verify-only" ]]; then
+    MODE="verify"
+elif [[ -n "${1:-}" ]]; then
+    echo "Usage: bash $0 [--verify-only]" >&2
+    exit 2
+fi
+
 fail() {
     echo "ERROR: $*" >&2
     exit 1
@@ -18,7 +26,9 @@ fail() {
 source /etc/os-release
 [[ "${ID:-}" == ubuntu && "${VERSION_ID:-}" == 22.04 ]] || fail 'فقط Ubuntu 22.04 پشتیبانی می‌شود.'
 [[ -r /dev/tty && -w /dev/tty ]] || fail 'این نصب‌کننده باید در ترمینال تعاملی اجرا شود.'
-[[ ! -e "$INSTALL_DIR" ]] || fail "مسیر $INSTALL_DIR از قبل وجود دارد؛ برای حفاظت از اطلاعات نصب متوقف شد."
+if [[ "$MODE" == "install" ]]; then
+    [[ ! -e "$INSTALL_DIR" ]] || fail "مسیر $INSTALL_DIR از قبل وجود دارد؛ برای حفاظت از اطلاعات نصب متوقف شد."
+fi
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
@@ -76,6 +86,11 @@ tar -xzf "$ARCHIVE" --strip-components=1 -C "$SOURCE_DIR"
 [[ -d "$SOURCE_DIR/apps/max" && -f "$SOURCE_DIR/install.sh" ]] || fail 'ساختار پروژه ناقص است.'
 bash -n "$SOURCE_DIR/install.sh"
 bash -n "$SOURCE_DIR/scripts/finalize.sh"
+
+if [[ "$MODE" == "verify" ]]; then
+    echo "VELQARION_PUBLIC_INSTALLER_VERIFY_OK $EXPECTED_COMMIT" >/dev/tty
+    exit 0
+fi
 
 mkdir -p "$(dirname "$INSTALL_DIR")"
 mv -- "$SOURCE_DIR" "$INSTALL_DIR"
